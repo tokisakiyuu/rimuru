@@ -1,4 +1,4 @@
-class Ru < Formula
+class Rimuru < Formula
   desc "Terminal workspace for projects, shells, and coding agents"
   homepage "https://github.com/tokisakiyuu/rimuru"
   version "@VERSION@"

@@ -110,8 +110,8 @@ jobs:
           read -r intel_sha _ < <(sha256sum "${assets[1]}")
           sed -e "s/@VERSION@/$RELEASE_VERSION/g" \
             -e "s/@ARM64_SHA256@/$arm64_sha/g" \
-            -e "s/@X86_64_SHA256@/$intel_sha/g" ../.github/ru.rb.in > ru.rb
-          assets+=(SHA256SUMS ru.rb)
+            -e "s/@X86_64_SHA256@/$intel_sha/g" ../.github/rimuru.rb.in > rimuru.rb
+          assets+=(SHA256SUMS rimuru.rb)
           existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
             | jq -r --arg tag "$tag" '.[] | select(.tag_name == $tag) | [.draft, .target_commitish] | @tsv')
           flags=()

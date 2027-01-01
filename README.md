@@ -14,7 +14,7 @@ Rimuru is a terminal workspace for project-based work. Use Spaces to keep each p
 Install the prebuilt binary on macOS 15 or newer, on either Apple Silicon or Intel.
 
 ```sh
-brew install tokisakiyuu/tap/ru
+brew install tokisakiyuu/tap/rimuru
 ```
 
 To build from source on a Unix system, use Rust 1.96 or newer and run `cargo install --path crates/cli --locked` from the repository.
