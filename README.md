@@ -45,6 +45,12 @@ Start OpenCode, Codex, or Antigravity CLI in a pane as usual. Compatible agents 
 
 For delegation, ask your agent to read `ru --pretty skill`. Inspect child agents from the tab switcher. Their panes open read-only until you unlock input with `Ctrl+B u`.
 
+Install the Rimuru skill into your agent's project with
+
+```sh
+npx skills add tokisakiyuu/rimuru --skill rimuru
+```
+
 ## Archives
 
 Press `Ctrl+B Shift+A` to archive a Space and `Ctrl+B a` to browse archives. An archive can be restored for 30 days. **Delete now** starts permanent cleanup of the archive and its bound agent sessions after confirmation. Project files remain in place.

@@ -1,3 +1,8 @@
+---
+name: rimuru
+description: Bind your agent session and coordinate nested child agents when working in a Rimuru terminal with the ru CLI.
+---
+
 # Rimuru agent skill
 
 ## Identify your role

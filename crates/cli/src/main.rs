@@ -550,7 +550,9 @@ async fn run(cli: Cli, pretty: bool) -> Result<()> {
             "--skill does not take a subcommand"
         );
         let mut out = io::stdout().lock();
-        let guide = include_str!("SKILL.md");
+        let skill = include_str!("../../../skills/rimuru/SKILL.md");
+        let (_, guide) = skill.split_once("\n---\n").expect("skill frontmatter");
+        let guide = guide.trim_start();
         return if pretty {
             out.write_all(guide.as_bytes()).map_err(Into::into)
         } else {
