@@ -1,0 +1,24 @@
+[package]
+name = "rimuru-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ru"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+clap_complete = { version = "4.6", features = ["unstable-dynamic"] }
+rimuru-daemon.workspace = true
+rimuru-protocol.workspace = true
+rimuru-tui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+libc.workspace = true
+tempfile.workspace = true
