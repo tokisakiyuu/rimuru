@@ -11,10 +11,15 @@ Rimuru is a terminal workspace for project-based work. Use Spaces to keep each p
 
 ## Quick start
 
-Build from this repository with Rust 1.96 or newer on a Unix system. The build has been verified on Apple Silicon.
+Install the prebuilt binary on macOS 15 or newer, on either Apple Silicon or Intel.
 
 ```sh
-cargo install --path crates/cli --locked
+brew install tokisakiyuu/tap/ru
+```
+
+To build from source on a Unix system, use Rust 1.96 or newer and run `cargo install --path crates/cli --locked` from the repository.
+
+```sh
 cd /path/to/project
 ru
 ```

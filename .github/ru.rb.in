@@ -1,0 +1,29 @@
+class Ru < Formula
+  desc "Terminal workspace for projects, shells, and coding agents"
+  homepage "https://github.com/tokisakiyuu/rimuru"
+  version "@VERSION@"
+
+  depends_on :macos
+  on_macos do
+    depends_on macos: :sequoia
+  end
+
+  on_arm do
+    url "https://github.com/tokisakiyuu/rimuru/releases/download/v#{version}/ru-#{version}-macos-arm64.tar.gz"
+    sha256 "@ARM64_SHA256@"
+  end
+
+  on_intel do
+    url "https://github.com/tokisakiyuu/rimuru/releases/download/v#{version}/ru-#{version}-macos-x86_64.tar.gz"
+    sha256 "@X86_64_SHA256@"
+  end
+
+  def install
+    bin.install "ru"
+    fish_completion.install "completions/ru.fish"
+  end
+
+  test do
+    assert_equal "ru #{version}\n", shell_output("#{bin}/ru --version")
+  end
+end

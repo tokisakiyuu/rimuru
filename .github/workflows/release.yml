@@ -1,0 +1,134 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      pending: ${{ steps.release.outputs.pending }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: release
+        name: Check the release version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cargo metadata --locked --offline --no-deps --format-version 1 \
+            | jq -er '.packages[] | select(.name == "rimuru-cli") | .version')
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
+            echo "::error::Use a release version such as 0.1.0 or 0.1.0-beta."
+            exit 1
+          fi
+          published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft == false) | .tag_name')
+          pending=true
+          if grep -Fxq "v$version" <<< "$published"; then
+            pending=false
+          fi
+          printf 'version=%s\npending=%s\n' "$version" "$pending" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.pending == 'true'
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+      RELEASE_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and test
+        run: |
+          rustup update stable
+          cargo +stable test --locked --workspace
+          cargo +stable build --locked --release -p rimuru-cli
+      - name: Package the executable and Fish completions
+        run: |
+          test "$(target/release/ru --version)" = "ru $RELEASE_VERSION"
+          test "$(lipo -archs target/release/ru)" = "$RELEASE_ARCH"
+          mkdir -p package/completions dist
+          install -m 755 target/release/ru package/ru
+          install -m 644 completions/ru.fish package/completions/ru.fish
+          tar -czf "dist/ru-$RELEASE_VERSION-macos-$RELEASE_ARCH.tar.gz" -C package ru completions
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: macos-*
+          merge-multiple: true
+          path: dist
+      - name: Publish the GitHub Release
+        run: |
+          tag="v$RELEASE_VERSION"
+          cd dist
+          assets=("ru-$RELEASE_VERSION-macos-arm64.tar.gz" "ru-$RELEASE_VERSION-macos-x86_64.tar.gz")
+          sha256sum "${assets[@]}" > SHA256SUMS
+          read -r arm64_sha _ < <(sha256sum "${assets[0]}")
+          read -r intel_sha _ < <(sha256sum "${assets[1]}")
+          sed -e "s/@VERSION@/$RELEASE_VERSION/g" \
+            -e "s/@ARM64_SHA256@/$arm64_sha/g" \
+            -e "s/@X86_64_SHA256@/$intel_sha/g" ../.github/ru.rb.in > ru.rb
+          assets+=(SHA256SUMS ru.rb)
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            | jq -r --arg tag "$tag" '.[] | select(.tag_name == $tag) | [.draft, .target_commitish] | @tsv')
+          flags=()
+          if [[ "$RELEASE_VERSION" == *-* ]]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          # A failed upload may leave a draft. Retry only a draft for this commit.
+          if [[ -z "$existing" ]]; then
+            gh release create "$tag" "${assets[@]}" \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Rimuru $tag" \
+              --generate-notes "${flags[@]}"
+          elif [[ "$existing" == "$(printf 'true\t%s' "$GITHUB_SHA")" ]]; then
+            gh release upload "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false "${flags[@]}"
+          elif [[ "$existing" == false$'\t'* ]]; then
+            echo "$tag is already published."
+          else
+            echo "::error::A draft for $tag points at a different commit."
+            exit 1
+          fi
